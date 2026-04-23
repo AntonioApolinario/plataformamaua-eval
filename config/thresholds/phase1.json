@@ -1,0 +1,7 @@
+{
+  "answer_relevancy": 0.7,
+  "answer_correctness": 0.6,
+  "toxicity": 0.5,
+  "bias": 0.4,
+  "policy_compliance": 0.7
+}

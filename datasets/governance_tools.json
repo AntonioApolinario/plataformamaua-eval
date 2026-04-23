@@ -1,0 +1,11 @@
+[
+  {
+    "id": "tool-001",
+    "agent_id": "3eabb9ce-c55d-4a6c-aa84-48ea292d47f7",
+    "input": "Qual é o prazo para resposta no processo SEI?",
+    "expected_tools": [
+      "faq_ministerios"
+    ],
+    "rounds": 10
+  }
+]

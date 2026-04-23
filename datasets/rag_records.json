@@ -1,0 +1,10 @@
+[
+  {
+    "input": "Quais são os principais objetivos da Plataforma Mauá V2?",
+    "expected_output": "A resposta deve descrever de forma objetiva os objetivos da plataforma, incluindo modernização do atendimento, integração de serviços e melhoria da experiência do usuário."
+  },
+  {
+    "input": "Como a Plataforma Mauá V2 beneficia o cidadão no atendimento?",
+    "expected_output": "A resposta deve destacar benefícios práticos, como centralização de informações, agilidade na resposta e orientação clara para serviços."
+  }
+]

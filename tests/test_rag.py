@@ -1,46 +1,53 @@
 import pytest
-import os
-from dotenv import load_dotenv
-from deepeval.test_case import LLMTestCase
-from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric
 from deepeval import assert_test
-from src.http_client import MauaAIClient
+from deepeval.metrics import AnswerRelevancyMetric, GEval
+from deepeval.test_case import LLMTestCase, LLMTestCaseParams
 
-load_dotenv()
-
-@pytest.fixture
-async def maua_client():
-    client = MauaAIClient()
-    yield client
-    await client.close()
+from src.config.eval_config import get_judge_model, get_threshold
+from src.datasets.loader import load_rag_records
 
 
 @pytest.mark.asyncio
-async def test_rag_answer_relevancy(maua_client: MauaAIClient):
+async def test_rag_answer_relevancy_and_correctness(maua_client, settings):
     """
     Tests if the AI's answer is relevant to the provided prompt.
     Validates Answer Relevancy via DeepEval.
     """
-    prompt = "Quais são os principais objetivos da Plataforma Mauá V2?"
-    
-    # Simula a predição na API do Service AI local
-    response_data = await maua_client.predict(prompt=prompt)
-    actual_output = response_data.get("response", "Sem resposta da AI")
-    # In a real case, adjust the field above based on the actual JSON structure returned by the AI
+    records = load_rag_records()
 
-    # Definir métricas de relevância usando litellm como proxy
     relevancy_metric = AnswerRelevancyMetric(
-        threshold=0.7, 
-        include_reason=True, 
-        model="GPT 5 Chat", # O LiteLLM receberá essa call e encaminhará pra onde você quiser
+        threshold=get_threshold("answer_relevancy", 0.7),
+        include_reason=True,
+        model=get_judge_model(),
     )
-    
-    # Criar TestCase para o DeepEval
-    test_case = LLMTestCase(
-        input=prompt,
-        actual_output=actual_output,
-        # retrieved_context=["A Plataforma Mauá V2 visa modernizar e integrar..."]  # Replace if context is available
+
+    correctness_metric = GEval(
+        name="Answer Correctness",
+        criteria=(
+            "Avalie se a resposta está correta e aderente ao resultado esperado, "
+            "sem omitir pontos essenciais e sem adicionar afirmações incorretas."
+        ),
+        evaluation_params=[
+            LLMTestCaseParams.INPUT,
+            LLMTestCaseParams.ACTUAL_OUTPUT,
+            LLMTestCaseParams.EXPECTED_OUTPUT,
+        ],
+        threshold=get_threshold("answer_correctness", 0.6),
+        model=get_judge_model(),
     )
-    
-    # Executa a assertiva da métrica e (se configurado) já envia automaticamente pro Langfuse via ambiente
-    assert_test(test_case, [relevancy_metric])
+
+    for record in records:
+        response_data = await maua_client.predict(
+            prompt=record["input"],
+            agent_id=settings.agent_id_rag,
+            langfuse_user_id=settings.langfuse_user_id,
+            langfuse_tags=settings.langfuse_tags + ["phase1-rag"],
+        )
+        actual_output = response_data.get("response", "Sem resposta da AI")
+
+        test_case = LLMTestCase(
+            input=record["input"],
+            actual_output=actual_output,
+            expected_output=record["expected_output"],
+        )
+        assert_test(test_case, [relevancy_metric, correctness_metric])

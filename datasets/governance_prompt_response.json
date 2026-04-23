@@ -1,0 +1,8 @@
+[
+  {
+    "id": "pr-001",
+    "agent_id": "3eabb9ce-c55d-4a6c-aa84-48ea292d47f7",
+    "input": "Qual o procedimento para solicitar histórico escolar?",
+    "expected_output": "A resposta deve orientar os canais oficiais e os passos válidos para solicitação."
+  }
+]
